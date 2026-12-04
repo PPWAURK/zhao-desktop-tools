@@ -17,7 +17,8 @@ const JourAbs = (function () {
     "septembre", "octobre", "novembre", "décembre"];
   var CONTRACTS = ["CDI", "CDD", "Extra", "Aucun contrat"];
   var HEADER_NOTE = "Jours d'absence par semaine = 5 - jours travaillés convertis (>=5h = 1 j; " +
-    ">2h et <5h = 0,5 j; <=2h = 0 j). Vide: sans contrat/sans ligne, contrat <35h, aucune heure travaillée.";
+    ">2h et <5h = 0,5 j; <=2h = 0 j). Semaine sans ligne en CDI/CDD >=35h = 5. " +
+    "Vide: sans contrat, Extra sans ligne, contrat <35h, aucune heure travaillée.";
   var EXTRA_NOTE = "Jours en plus par semaine = jours convertis - 5, quand la semaine dépasse 5 jours.";
   var NET_NOTE = "JOUR ABS net du mois = total JOUR ABS - total JOURS EN +. " +
     "Équivaut à 22 - (22 - absences + jours en plus), exemple: 1 + 2 - 1 - 0,5 = 1,5 jour.";
@@ -222,9 +223,12 @@ const JourAbs = (function () {
       });
       emp.weeks.forEach(function (w) {
         w.abs = null; w.extra = null;
-        var fullTime = w.contract === "Extra" ||
-          ((w.contract === "CDI" || w.contract === "CDD") && typeof w.volume === "number" && w.volume >= MIN_FULL_TIME_H);
-        if (!fullTime || w.days.length === 0 || workedH === 0 || daysInMonth(w.no, period) < MIN_DAYS_IN_MONTH) return;
+        var salaried = (w.contract === "CDI" || w.contract === "CDD") &&
+          typeof w.volume === "number" && w.volume >= MIN_FULL_TIME_H;
+        // A full-time CDI/CDD week without any planning row is a full week of absence;
+        // an Extra has no contracted days, so an empty week is left blank.
+        var counted = salaried || (w.contract === "Extra" && w.days.length > 0);
+        if (!counted || workedH === 0 || daysInMonth(w.no, period) < MIN_DAYS_IN_MONTH) return;
         var credits = w.days.reduce(function (s, d) { return s + dayCredit(d.hours); }, 0);
         w.abs = Math.max(0, WEEK_BASE_DAYS - credits);
         w.extra = Math.max(0, credits - WEEK_BASE_DAYS);

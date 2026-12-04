@@ -13,7 +13,8 @@ const RULES = [
   "Heures d'une journée : 5 h ou plus = 1 jour ; plus de 2 h et moins de 5 h = 0,5 jour ; 2 h ou moins = 0 jour.",
   "JOUR ABS d'une semaine = 5 − jours convertis de la semaine entière (y compris les jours du mois voisin).",
   "Semaine à cheval sur deux mois : comptée une seule fois, dans le mois qui en a 4 jours ou plus.",
-  "Non calculé : « Aucun contrat », contrat de moins de 35 h (hors Extra), personne sans heure travaillée. Arrivées, départs et longues absences : à vérifier à la main.",
+  "CDI ou CDD de 35 h ou plus : une semaine sans aucune ligne de planning compte 5 JOUR ABS.",
+  "Non calculé : « Aucun contrat », Extra sans ligne de planning, contrat de moins de 35 h (hors Extra), personne sans heure travaillée dans le mois. Arrivées, départs et longues absences : à vérifier à la main.",
 ]
 
 export function WorkedDaysPanel({ report }: { report: ReportRow[] }) {
