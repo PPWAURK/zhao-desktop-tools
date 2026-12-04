@@ -5,6 +5,21 @@
 | Windows 10/11 | `Super Xiaona_…_x64-setup.exe` |
 | macOS 11+（Apple 芯片和 Intel 都可以 / puce Apple et Intel） | `Super Xiaona_…_universal.dmg` |
 
+## 1.1.2
+
+- **已装 1.1.1 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可，不用重新下载。
+  *Si vous avez déjà la 1.1.1 : un bandeau « Mettre à jour » apparaît au lancement, sans réinstaller.*
+- **全新界面**：左侧栏显示四项检查和数量，「Enregistrer」始终在侧栏里，保存后会显示「Enregistré」。
+  *Nouvelle interface : menu à gauche avec les quatre vérifications ; « Enregistrer » reste dans le menu et l'état « Enregistré » s'y affiche.*
+- **新增「员工总览」**：每个员工一行，直接看到 JOUR ABS、JOURS EN +、净值、工作天数、9 小时以上的天数和 prime 涨跌；可搜索，可只看需要检查的人。
+  *Nouvelle vue « Employés » : JOUR ABS, JOURS EN +, net, jours, journées de 9 h ou plus et évolution des primes, avec recherche et filtre « À vérifier ».*
+- **9 小时以上改为日历格子**：每人一行，一个方格代表一天，颜色越深工时越长；排班重复的情况放在最上面。
+  *« Journées ≥ 9 h » en calendrier : une ligne par employé, un carré par jour ; les créneaux planifiés deux fois sont en tête.*
+- **导入分成两个位置**：「本月文件」和「上月文件（可选，用来比较 prime）」。仍然可以一次拖入两个文件。
+  *Deux emplacements d'import : « Mois à traiter » et « Mois précédent (facultatif) » ; deux fichiers déposés ensemble fonctionnent toujours.*
+- **规则修正**：CDI/CDD（35 小时及以上）整周没有任何排班记录时，这一周记 5 天 JOUR ABS。
+  *Correction : une semaine entière sans aucune ligne de planning compte 5 JOUR ABS pour un CDI/CDD de 35 h ou plus.*
+
 ## 1.1.1
 
 - **软件内自动更新**：以后有新版本时，打开软件会出现提示，点「Mettre à jour」即可下载安装并自动重启，不用再手动下载。**这一版需要手动安装一次**，之后都自动更新。
