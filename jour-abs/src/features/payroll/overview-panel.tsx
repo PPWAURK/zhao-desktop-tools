@@ -17,7 +17,8 @@ const RULES = [
   "JOUR ABS d'une semaine = 5 − jours convertis de la semaine entière (y compris les jours du mois voisin). Une semaine compte pour le mois qui en a 4 jours ou plus.",
   "Jours convertis : 5 h ou plus dans la journée = 1 jour ; plus de 2 h et moins de 5 h = 0,5 jour ; 2 h ou moins = 0.",
   "CDI ou CDD de 35 h ou plus : une semaine sans aucune ligne de planning compte 5 JOUR ABS.",
-  "JOURS EN + : jours convertis au-delà de 5 dans la semaine. Net = JOUR ABS − JOURS EN +.",
+  "JOURS EN + : jours convertis au-delà de 5 dans la semaine.",
+  "Sur le mois, les jours en plus compensent les jours d'absence : JOUR ABS et JOURS EN + ne gardent que le reste. Net = absences − jours en plus.",
   "Non calculé : « Aucun contrat », Extra sans ligne de planning, contrat de moins de 35 h, personne sans heure travaillée dans le mois. Arrivées, départs et longues absences : à vérifier à la main.",
 ]
 

@@ -5,6 +5,13 @@
 | Windows 10/11 | `Super Xiaona_…_x64-setup.exe` |
 | macOS 11+（Apple 芯片和 Intel 都可以 / puce Apple et Intel） | `Super Xiaona_…_universal.dmg` |
 
+## 1.1.3
+
+- **已装 1.1.1 或 1.1.2 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可。
+  *Si vous avez déjà la 1.1.1 ou la 1.1.2 : cliquez sur « Mettre à jour » au lancement.*
+- **规则修改**：当月合计里，多做的天数会抵掉缺勤天数。例如缺勤 0,5 天、多做 1,5 天：以前 JOUR ABS 显示 0,5，现在显示 0，JOURS EN + 显示 1，净值 −1。每周的明细不变。
+  *Sur le total du mois, les jours en plus compensent les absences. Exemple : 0,5 j d'absence et 1,5 j en plus donnent désormais JOUR ABS 0, JOURS EN + 1, net −1. Le détail par semaine ne change pas.*
+
 ## 1.1.2
 
 - **已装 1.1.1 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可，不用重新下载。

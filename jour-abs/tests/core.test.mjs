@@ -348,9 +348,9 @@ test("report rows carry the same JOUR ABS totals as the Excel file", () => {
   const [row] = JourAbs.processWorkbook(wb).report;
 
   const ws = wb.getWorksheet("Fiche employés");
-  const written = [32, 33, 34].map((col) => ws.getCell(5, col).value.result);
-  assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [3.5, 2, 1.5]);
-  assert.deepEqual(written, [3.5, 2, 1.5]);
+  const written = [32, 33, 34].map((col) => ws.getCell(5, col).value.result ?? 0); // ExcelJS omits 0 on read
+  assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [1.5, 0, 1.5]); // 3.5 absent - 2 extra
+  assert.deepEqual(written, [1.5, 0, 1.5]);
   assert.equal(row.reason, "ok");
 });
 
@@ -379,4 +379,44 @@ test("report rows tell the contract and why JOUR ABS is not calculated", () => {
 
 test("normalizeName ignores case, accents and extra spaces", () => {
   assert.equal(JourAbs.normalizeName("  Zoé   MARTIN "), "zoe martin");
+});
+
+const week = (no, labels) => ({ no, days: labels.map(([label, hours]) => [label, hours]) });
+const days = (list, hours = 8) => list.map((label) => [label, hours]);
+
+test("extra days offset the absence days on the month total, not on the weeks", () => {
+  // Week 41: 4.5 days (0.5 absent). Weeks 42 and 43: 5.5 days (0.5 extra each)
+  const wb = octWorkbook([
+    { name: "Eva GARNIER", weeks: [
+      week(41, [...days(["Lundi 5 octobre", "Mardi 6 octobre", "Mercredi 7 octobre", "Jeudi 8 octobre"]), ["Vendredi 9 octobre", 4.5]]),
+      week(42, [...days(["Lundi 12 octobre", "Mardi 13 octobre", "Mercredi 14 octobre", "Jeudi 15 octobre", "Vendredi 16 octobre"]), ["Samedi 17 octobre", 4]]),
+      week(43, [...days(["Lundi 19 octobre", "Mardi 20 octobre", "Mercredi 21 octobre", "Jeudi 22 octobre", "Vendredi 23 octobre"]), ["Samedi 24 octobre", 4]]),
+    ] },
+  ]);
+
+  const res = JourAbs.processWorkbook(wb);
+  const ws = wb.getWorksheet("Fiche employés");
+
+  assert.deepEqual(weekAbs(wb), [0.5, 0, 0]);
+  assert.deepEqual([32, 33, 34].map((c) => ws.getCell(5, c).value.result ?? 0), [0, 0.5, -0.5]);
+  assert.match(ws.getCell(5, 32).value.formula, /^MAX\(0,/);
+  assert.match(ws.getCell(5, 33).value.formula, /^MAX\(0,/);
+  const [row] = res.report;
+  assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [0, 0.5, -0.5]);
+});
+
+test("absence days larger than extra days keep the remainder as JOUR ABS", () => {
+  // Week 41 empty (5 absent), week 42 with 5.5 days (0.5 extra)
+  const wb = octWorkbook([
+    { name: "Paul MARTIN", weeks: [
+      { no: 41, days: [] },
+      week(42, [...days(["Lundi 12 octobre", "Mardi 13 octobre", "Mercredi 14 octobre", "Jeudi 15 octobre", "Vendredi 16 octobre"]), ["Samedi 17 octobre", 4]]),
+    ] },
+  ]);
+
+  const [row] = JourAbs.processWorkbook(wb).report;
+  const ws = wb.getWorksheet("Fiche employés");
+
+  assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [4.5, 0, 4.5]);
+  assert.deepEqual([32, 33, 34].map((c) => ws.getCell(5, c).value.result ?? 0), [4.5, 0, 4.5]);
 });
