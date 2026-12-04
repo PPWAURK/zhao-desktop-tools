@@ -19,8 +19,9 @@ const JourAbs = (function () {
   var HEADER_NOTE = "Jours d'absence par semaine = 5 - jours travaillés convertis (>=5h = 1 j; " +
     ">2h et <5h = 0,5 j; <=2h = 0 j). Semaine sans ligne en CDI/CDD >=35h = 5. " +
     "Vide: sans contrat, Extra sans ligne, contrat <35h, aucune heure travaillée.";
-  var EXTRA_NOTE = "Jours en plus par semaine = jours convertis - 5, quand la semaine dépasse 5 jours.";
-  var NET_NOTE = "JOUR ABS net du mois = total JOUR ABS - total JOURS EN +. " +
+  var EXTRA_NOTE = "Jours en plus par semaine = jours convertis - 5, quand la semaine dépasse 5 jours. " +
+    "Ligne total: les jours en plus compensent les JOUR ABS; chaque colonne ne garde que le reste.";
+  var NET_NOTE = "JOUR ABS net du mois = somme des JOUR ABS des semaines - somme des JOURS EN +. " +
     "Équivaut à 22 - (22 - absences + jours en plus), exemple: 1 + 2 - 1 - 0,5 = 1,5 jour.";
   var DAY_MS = 86400000;
   var LONG_DAY_H = 9; // a day is flagged when its shifts add up to this many hours or more
@@ -256,8 +257,8 @@ const JourAbs = (function () {
         name: emp.name, systemDays: emp.sysDays, ruleDays: ruleDays,
         contract: first ? first.contract : "Aucun contrat",
         contractHours: first && typeof first.volume === "number" ? first.volume : null,
-        jourAbs: hasAbs ? sum("abs") : null,
-        joursEnPlus: hasAbs ? sum("extra") : null,
+        jourAbs: hasAbs ? offset(sum("abs"), sum("extra")).abs : null,
+        joursEnPlus: hasAbs ? offset(sum("abs"), sum("extra")).extra : null,
         net: hasAbs ? sum("abs") - sum("extra") : null,
         reason: hasAbs ? "ok" : noAbsReason(workedH, contractWeeks)
       };
@@ -292,6 +293,11 @@ const JourAbs = (function () {
     return rows.map(function (r) { return colLetter(col) + r; }).join("+");
   }
 
+  /** Month totals: extra days make up for absence days; only the remainder is kept on each side. */
+  function offset(abs, extra) {
+    return { abs: Math.max(0, abs - extra), extra: Math.max(0, extra - abs) };
+  }
+
   function write(ws, blocks) {
     blocks.forEach(function (emp) {
       var t = emp.totalRow, hdr = t - 1;
@@ -305,8 +311,10 @@ const JourAbs = (function () {
         setNumber(ws, w.row, OUT_COL, w.abs);
         setNumber(ws, w.row, EXTRA_COL, w.extra);
       });
-      setNumber(ws, t, OUT_COL, rows.length ? { formula: sumFormula(OUT_COL, rows), result: sumAbs } : 0);
-      setNumber(ws, t, EXTRA_COL, rows.length ? { formula: sumFormula(EXTRA_COL, rows), result: sumExtra } : 0);
+      var total = offset(sumAbs, sumExtra);
+      var absSum = "(" + sumFormula(OUT_COL, rows) + ")", extraSum = "(" + sumFormula(EXTRA_COL, rows) + ")";
+      setNumber(ws, t, OUT_COL, rows.length ? { formula: "MAX(0," + absSum + "-" + extraSum + ")", result: total.abs } : 0);
+      setNumber(ws, t, EXTRA_COL, rows.length ? { formula: "MAX(0," + extraSum + "-" + absSum + ")", result: total.extra } : 0);
       setNumber(ws, t, NET_COL, {
         formula: colLetter(OUT_COL) + t + "-" + colLetter(EXTRA_COL) + t, result: sumAbs - sumExtra });
     });
