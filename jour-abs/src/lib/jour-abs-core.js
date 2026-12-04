@@ -212,6 +212,22 @@ const JourAbs = (function () {
     return blocks;
   }
 
+  /** Full-time CDI/CDD (35 h or more): its weeks always count. */
+  function isSalaried(w) {
+    return (w.contract === "CDI" || w.contract === "CDD") && typeof w.volume === "number" && w.volume >= MIN_FULL_TIME_H;
+  }
+
+  /**
+   * Why an employee has no JOUR ABS: "no-hours" (nothing worked), "no-contract", "part-time"
+   * (under 35 h), "outside-month" (the counted weeks have fewer than 4 days in the month).
+   */
+  function noAbsReason(workedH, contractWeeks) {
+    if (workedH === 0) return "no-hours";
+    if (!contractWeeks.length) return "no-contract";
+    if (!contractWeeks.some(function (w) { return isSalaried(w) || w.contract === "Extra"; })) return "part-time";
+    return "outside-month";
+  }
+
   function compute(blocks, period) {
     return blocks.map(function (emp) {
       var workedH = 0, ruleDays = 0;
@@ -223,17 +239,28 @@ const JourAbs = (function () {
       });
       emp.weeks.forEach(function (w) {
         w.abs = null; w.extra = null;
-        var salaried = (w.contract === "CDI" || w.contract === "CDD") &&
-          typeof w.volume === "number" && w.volume >= MIN_FULL_TIME_H;
         // A full-time CDI/CDD week without any planning row is a full week of absence;
         // an Extra has no contracted days, so an empty week is left blank.
-        var counted = salaried || (w.contract === "Extra" && w.days.length > 0);
+        var counted = isSalaried(w) || (w.contract === "Extra" && w.days.length > 0);
         if (!counted || workedH === 0 || daysInMonth(w.no, period) < MIN_DAYS_IN_MONTH) return;
         var credits = w.days.reduce(function (s, d) { return s + dayCredit(d.hours); }, 0);
         w.abs = Math.max(0, WEEK_BASE_DAYS - credits);
         w.extra = Math.max(0, credits - WEEK_BASE_DAYS);
       });
-      return { name: emp.name, systemDays: emp.sysDays, ruleDays: ruleDays };
+      var countedWeeks = emp.weeks.filter(function (w) { return w.abs !== null; });
+      var contractWeeks = emp.weeks.filter(function (w) { return w.contract !== "Aucun contrat"; });
+      var first = contractWeeks[0] || null;
+      var sum = function (key) { return countedWeeks.reduce(function (s, w) { return s + w[key]; }, 0); };
+      var hasAbs = countedWeeks.length > 0;
+      return {
+        name: emp.name, systemDays: emp.sysDays, ruleDays: ruleDays,
+        contract: first ? first.contract : "Aucun contrat",
+        contractHours: first && typeof first.volume === "number" ? first.volume : null,
+        jourAbs: hasAbs ? sum("abs") : null,
+        joursEnPlus: hasAbs ? sum("extra") : null,
+        net: hasAbs ? sum("abs") - sum("extra") : null,
+        reason: hasAbs ? "ok" : noAbsReason(workedH, contractWeeks)
+      };
     });
   }
 
@@ -401,7 +428,7 @@ const JourAbs = (function () {
 
   var api = {
     processWorkbook: processWorkbook, readSummary: readSummary, primeIncreases: primeIncreases,
-    unreadablePrimes: unreadablePrimes,
+    unreadablePrimes: unreadablePrimes, normalizeName: normalizeName,
     isPreviousMonth: isPreviousMonth, dayCredit: dayCredit, LONG_DAY_H: LONG_DAY_H, PRIME_MIN_EUR: PRIME_MIN_EUR
   };
   return api;

@@ -11,6 +11,7 @@ import { JourAbs, type PrimeEntry, type Period } from "@/lib/jour-abs"
 import { formatEuro, formatMonth } from "./format"
 import { RuleNotes } from "./rule-notes"
 import type { PreviousMonth } from "./use-payroll"
+import { ViewTitle } from "./view-title"
 
 const RULES = [
   "Colonne « Primes (€) » de la ligne Total de chaque employé.",
@@ -44,9 +45,7 @@ function AddPrevious({ onFiles, error, focusOnMount }: AddPreviousProps) {
           <FileSpreadsheet className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="flex flex-1 flex-col gap-0.5">
             <span className="text-sm font-medium">Ajoutez l'export du mois précédent</span>
-            <span className="text-sm text-muted-foreground">
-              Glissez le fichier ici pour comparer les primes avec le mois traité.
-            </span>
+            <span className="text-sm text-muted-foreground">Glissez le fichier ici pour comparer les primes avec le mois traité.</span>
           </div>
           <Button ref={buttonRef} variant="outline" onClick={picker.open}>
             Choisir le fichier
@@ -73,7 +72,8 @@ export function PrimesPanel({ current, previous, previousError, onAddPrevious, o
 
   if (!previous) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
+        <ViewTitle title="Primes en hausse">Prime du mois supérieure à 250 € et plus élevée que le mois précédent.</ViewTitle>
         <AddPrevious onFiles={onAddPrevious} error={previousError} focusOnMount={cleared} />
         <RuleNotes items={RULES} />
       </div>
@@ -85,13 +85,13 @@ export function PrimesPanel({ current, previous, previousError, onAddPrevious, o
   const consecutive = JourAbs.isPreviousMonth(previous.summary.period, current.period)
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground capitalize">{formatMonth(current.period)}</span> comparé à{" "}
-          <span className="font-medium text-foreground">{formatMonth(previous.summary.period)}</span>
-          <span className="hidden sm:inline"> · {previous.fileName}</span>
-        </p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <ViewTitle title="Primes en hausse">
+          Prime du mois supérieure à 250 € et plus élevée que le mois précédent, comparée à{" "}
+          <span className="font-medium text-foreground">{formatMonth(previous.summary.period)}</span>{" "}
+          <span data-selectable>({previous.fileName})</span>.
+        </ViewTitle>
         <Button variant="ghost" size="sm" onClick={clear}>
           <X data-icon="inline-start" aria-hidden />
           Changer de mois précédent
@@ -120,32 +120,28 @@ export function PrimesPanel({ current, previous, previousError, onAddPrevious, o
           <AlertDescription>Aucune prime supérieure à 250 € n'est en hausse par rapport au mois précédent.</AlertDescription>
         </Alert>
       ) : (
-        <div className="rounded-lg border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-3">Employé</TableHead>
-                <TableHead className="w-36 text-right">Mois précédent</TableHead>
-                <TableHead className="w-36 text-right">Prime du mois</TableHead>
-                <TableHead className="w-32 pr-3 text-right">Hausse</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Employé</TableHead>
+              <TableHead className="w-36 text-right">Mois précédent</TableHead>
+              <TableHead className="w-36 text-right">Prime du mois</TableHead>
+              <TableHead className="w-32 text-right">Hausse</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.name}>
+                <TableCell className="font-medium">{r.name}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {r.previous === null ? <Badge variant="outline">Absent</Badge> : formatEuro(r.previous)}
+                </TableCell>
+                <TableCell className="text-right font-medium tabular-nums">{formatEuro(r.prime)}</TableCell>
+                <TableCell className="text-right font-semibold text-primary tabular-nums">+{formatEuro(r.increase)}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.name}>
-                  <TableCell className="pl-3 font-medium">{r.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {r.previous === null ? <Badge variant="outline">Absent</Badge> : formatEuro(r.previous)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{formatEuro(r.prime)}</TableCell>
-                  <TableCell className="pr-3 text-right font-medium text-primary tabular-nums">
-                    +{formatEuro(r.increase)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
       <RuleNotes items={RULES} />
     </div>

@@ -335,3 +335,48 @@ test("an empty last week without a 'Semaine' label follows the same rule", () =>
 
   assert.equal(ws.getCell(8, 32).value, 5);
 });
+
+test("report rows carry the same JOUR ABS totals as the Excel file", () => {
+  const wb = octWorkbook([
+    { name: "Paul MARTIN", weeks: [
+      { no: 41, days: [["Lundi 5 octobre", 8], ["Mardi 6 octobre", 3]] }, // 1 + 0.5 days -> 3.5 absent
+      { no: 42, days: ["Lundi 12", "Mardi 13", "Mercredi 14", "Jeudi 15", "Vendredi 16", "Samedi 17", "Dimanche 18"]
+        .map((d) => [`${d} octobre`, 8]) }, // 7 days -> 2 extra
+    ] },
+  ]);
+
+  const [row] = JourAbs.processWorkbook(wb).report;
+
+  const ws = wb.getWorksheet("Fiche employés");
+  const written = [32, 33, 34].map((col) => ws.getCell(5, col).value.result);
+  assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [3.5, 2, 1.5]);
+  assert.deepEqual(written, [3.5, 2, 1.5]);
+  assert.equal(row.reason, "ok");
+});
+
+test("report rows tell the contract and why JOUR ABS is not calculated", () => {
+  const wb = makeWorkbook({ ...SEP, employees: [
+    { name: "A", weeks: [{ no: 39, days: [] }] },
+    { name: "B", weeks: [{ no: 39, contract: "Aucun contrat", days: [["Lundi 21 septembre", 8]] }] },
+    { name: "C", weeks: [{ no: 39, volume: 24, days: [["Lundi 21 septembre", 8]] }] },
+    { name: "D", weeks: [{ no: 40, days: [["Mardi 29 septembre", 8]] }] }, // only 3 days in September
+    { name: "E", weeks: [{ no: 39, contract: "Extra", volume: 39, days: [["Lundi 21 septembre", 8]] }] },
+  ] });
+
+  const rows = JourAbs.processWorkbook(wb).report;
+
+  assert.deepEqual(
+    rows.map((r) => [r.reason, r.contract, r.contractHours, r.net]),
+    [
+      ["no-hours", "CDI", 39, null],
+      ["no-contract", "Aucun contrat", null, null],
+      ["part-time", "CDI", 24, null],
+      ["outside-month", "CDI", 39, null],
+      ["ok", "Extra", 39, 4],
+    ],
+  );
+});
+
+test("normalizeName ignores case, accents and extra spaces", () => {
+  assert.equal(JourAbs.normalizeName("  Zoé   MARTIN "), "zoe martin");
+});
