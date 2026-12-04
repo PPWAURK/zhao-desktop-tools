@@ -16,7 +16,20 @@ export type DuplicateShift = {
   dayHours: number
   exportHours: number
 }
-export type ReportRow = { name: string; systemDays: number | null; ruleDays: number }
+/** Why an employee has no JOUR ABS (see noAbsReason in the core). */
+export type NoAbsReason = "ok" | "no-hours" | "no-contract" | "part-time" | "outside-month"
+export type ReportRow = {
+  name: string
+  systemDays: number | null
+  ruleDays: number
+  contract: string
+  contractHours: number | null
+  /** Totals written in the Excel file; null when no week is counted. */
+  jourAbs: number | null
+  joursEnPlus: number | null
+  net: number | null
+  reason: NoAbsReason
+}
 export type MonthSummary = {
   period: Period
   employees: number
@@ -38,6 +51,7 @@ type Core = {
   primeIncreases(current: PrimeEntry[], previous: PrimeEntry[]): PrimeIncrease[]
   unreadablePrimes(current: PrimeEntry[], previous: PrimeEntry[]): string[]
   isPreviousMonth(previous: Period, current: Period): boolean
+  normalizeName(name: string): string
   LONG_DAY_H: number
   PRIME_MIN_EUR: number
 }

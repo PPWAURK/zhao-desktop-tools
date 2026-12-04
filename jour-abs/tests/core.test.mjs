@@ -243,3 +243,140 @@ test("JOUR ABS output is unchanged by the new checks", () => {
   assert.equal(ws.getCell(6, 32).value, 5 - 1.5); // JOUR ABS of week 42
   assert.equal(res.report[0].ruleDays, 1.5);
 });
+
+// Value of the JOUR ABS column (AF) for every "Semaine" row, in sheet order.
+function weekAbs(wb) {
+  const ws = wb.getWorksheet("Fiche employés");
+  const out = [];
+  for (let r = 1; r <= ws.rowCount; r++) {
+    if (String(ws.getCell(r, 1).value || "").startsWith("Semaine")) out.push(ws.getCell(r, 32).value ?? null);
+  }
+  return out;
+}
+
+const FULL_WEEK = ["Lundi 5 octobre", "Mardi 6 octobre", "Mercredi 7 octobre", "Jeudi 8 octobre", "Vendredi 9 octobre"]
+  .map((label) => [label, 8]);
+
+test("a CDI week without any planning row counts 5 JOUR ABS", () => {
+  const wb = octWorkbook([
+    { name: "Paul MARTIN", weeks: [{ no: 41, days: FULL_WEEK }, { no: 42, days: [] }] },
+  ]);
+
+  JourAbs.processWorkbook(wb);
+
+  assert.deepEqual(weekAbs(wb), [0, 5]);
+  const total = wb.getWorksheet("Fiche employés").getCell(5, 32).value;
+  assert.equal(total.result, 5);
+});
+
+test("a CDD of exactly 35 h with an empty week counts 5 JOUR ABS", () => {
+  const wb = octWorkbook([
+    { name: "Lea BERNARD", weeks: [{ no: 41, contract: "CDD", volume: 35, days: FULL_WEEK },
+      { no: 42, contract: "CDD", volume: 35, days: [] }] },
+  ]);
+
+  JourAbs.processWorkbook(wb);
+
+  assert.deepEqual(weekAbs(wb), [0, 5]);
+});
+
+test("empty weeks stay blank without contract, for Extra and for contracts under 35 h", () => {
+  const wb = octWorkbook([
+    { name: "Hugo PETIT", weeks: [{ no: 41, days: FULL_WEEK }, { no: 42, contract: "Aucun contrat", days: [] },
+      { no: 43, contract: "Extra", days: [] }, { no: 44, volume: 24, days: [] }] },
+  ]);
+
+  JourAbs.processWorkbook(wb);
+
+  assert.deepEqual(weekAbs(wb), [0, null, null, null]);
+});
+
+test("someone without any worked hour in the month gets no JOUR ABS for empty weeks", () => {
+  const wb = octWorkbook([
+    { name: "Ines ROBERT", weeks: [{ no: 41, days: [] }, { no: 42, days: [] }] },
+  ]);
+
+  JourAbs.processWorkbook(wb);
+
+  assert.deepEqual(weekAbs(wb), [null, null]);
+});
+
+test("an empty week belonging to the neighbouring month stays blank", () => {
+  // Week 40 has only 3 days in September (28-30): it counts for October
+  const wb = makeWorkbook({ ...SEP, employees: [
+    { name: "Tom RICHARD", weeks: [{ no: 39, days: [["Lundi 21 septembre", 8]] }, { no: 40, days: [] }] },
+  ] });
+
+  JourAbs.processWorkbook(wb);
+
+  assert.deepEqual(weekAbs(wb), [4, null]);
+});
+
+test("an empty week across two months counts in the month holding 4 or more of its days", () => {
+  // Week 40 = 28 Sep - 4 Oct (4 days in October); week 44 = 26 Oct - 1 Nov (6 days in October)
+  const wb = octWorkbook([
+    { name: "Nina DURAND", weeks: [{ no: 40, days: [] }, { no: 41, days: FULL_WEEK }, { no: 44, days: [] }] },
+  ]);
+
+  JourAbs.processWorkbook(wb);
+
+  assert.deepEqual(weekAbs(wb), [5, 0, 5]);
+});
+
+test("an empty last week without a 'Semaine' label follows the same rule", () => {
+  // Real exports leave the label of the last week row empty: its number follows the previous one
+  const wb = octWorkbook([
+    { name: "Sam LAURENT", weeks: [{ no: 43, days: [["Lundi 19 octobre", 8]] }, { no: 44, days: [] }] },
+  ]);
+  const ws = wb.getWorksheet("Fiche employés");
+  ws.getCell(8, 1).value = null;
+
+  JourAbs.processWorkbook(wb);
+
+  assert.equal(ws.getCell(8, 32).value, 5);
+});
+
+test("report rows carry the same JOUR ABS totals as the Excel file", () => {
+  const wb = octWorkbook([
+    { name: "Paul MARTIN", weeks: [
+      { no: 41, days: [["Lundi 5 octobre", 8], ["Mardi 6 octobre", 3]] }, // 1 + 0.5 days -> 3.5 absent
+      { no: 42, days: ["Lundi 12", "Mardi 13", "Mercredi 14", "Jeudi 15", "Vendredi 16", "Samedi 17", "Dimanche 18"]
+        .map((d) => [`${d} octobre`, 8]) }, // 7 days -> 2 extra
+    ] },
+  ]);
+
+  const [row] = JourAbs.processWorkbook(wb).report;
+
+  const ws = wb.getWorksheet("Fiche employés");
+  const written = [32, 33, 34].map((col) => ws.getCell(5, col).value.result);
+  assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [3.5, 2, 1.5]);
+  assert.deepEqual(written, [3.5, 2, 1.5]);
+  assert.equal(row.reason, "ok");
+});
+
+test("report rows tell the contract and why JOUR ABS is not calculated", () => {
+  const wb = makeWorkbook({ ...SEP, employees: [
+    { name: "A", weeks: [{ no: 39, days: [] }] },
+    { name: "B", weeks: [{ no: 39, contract: "Aucun contrat", days: [["Lundi 21 septembre", 8]] }] },
+    { name: "C", weeks: [{ no: 39, volume: 24, days: [["Lundi 21 septembre", 8]] }] },
+    { name: "D", weeks: [{ no: 40, days: [["Mardi 29 septembre", 8]] }] }, // only 3 days in September
+    { name: "E", weeks: [{ no: 39, contract: "Extra", volume: 39, days: [["Lundi 21 septembre", 8]] }] },
+  ] });
+
+  const rows = JourAbs.processWorkbook(wb).report;
+
+  assert.deepEqual(
+    rows.map((r) => [r.reason, r.contract, r.contractHours, r.net]),
+    [
+      ["no-hours", "CDI", 39, null],
+      ["no-contract", "Aucun contrat", null, null],
+      ["part-time", "CDI", 24, null],
+      ["outside-month", "CDI", 39, null],
+      ["ok", "Extra", 39, 4],
+    ],
+  );
+});
+
+test("normalizeName ignores case, accents and extra spaces", () => {
+  assert.equal(JourAbs.normalizeName("  Zoé   MARTIN "), "zoe martin");
+});

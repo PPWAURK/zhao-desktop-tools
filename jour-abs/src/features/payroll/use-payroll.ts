@@ -6,6 +6,8 @@ import { JourAbs, type MonthSummary, type ProcessResult } from "@/lib/jour-abs"
 import { checkFileNames, pickMonths } from "./months"
 
 export type ProcessedMonth = {
+  /** Changes with every analysis; used to reset the view when another month is opened. */
+  id: number
   fileName: string
   result: ProcessResult
   output: { blob: Blob; name: string }
@@ -60,6 +62,7 @@ export function usePayroll() {
         error: null,
         previousError: null,
         month: {
+          id: run,
           fileName: current.file.name,
           result,
           output: { blob, name: outputName(current.file.name) },
