@@ -92,7 +92,7 @@ export function usePayroll() {
       try {
         const summary = JourAbs.readSummary(await readWorkbook(files[0]))
         if (stale()) return // a new month or a newer previous-month file was opened meanwhile
-        if (summary.period.first >= month.result.period.first) {
+        if (JourAbs.periodMonth(summary.period) >= JourAbs.periodMonth(month.result.period)) {
           throw new Error("ce fichier n'est pas antérieur au mois traité.")
         }
         setState((s) => ({ ...s, previous: { fileName: files[0].name, summary }, previousError: null }))

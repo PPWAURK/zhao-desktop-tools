@@ -1,4 +1,4 @@
-import type { Period } from "@/lib/jour-abs"
+import { JourAbs, type Period } from "@/lib/jour-abs"
 
 const MAX_FILES = 2
 
@@ -18,8 +18,9 @@ type WithPeriod = { period: Period }
 export function pickMonths<T extends WithPeriod>(
   months: T[]
 ): { current: T; previous: T | null } | { error: string } {
-  const sorted = [...months].sort((a, b) => a.period.first - b.period.first)
-  if (sorted.length === 2 && sorted[0].period.first === sorted[1].period.first) {
+  const monthOf = (m: WithPeriod) => JourAbs.periodMonth(m.period)
+  const sorted = [...months].sort((a, b) => monthOf(a) - monthOf(b))
+  if (sorted.length === 2 && monthOf(sorted[0]) === monthOf(sorted[1])) {
     return {
       error: "Les deux fichiers couvrent le même mois : déposez le mois à traiter et le mois précédent.",
     }

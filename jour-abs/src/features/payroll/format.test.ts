@@ -24,6 +24,10 @@ describe("French formatting", () => {
   test("formats a period as its month name", () => {
     expect(formatMonth({ first: utc(2026, 10, 1), last: utc(2026, 10, 31) })).toBe("octobre 2026")
   })
+
+  test("names a week-aligned export after the month most of it covers", () => {
+    expect(formatMonth({ first: utc(2026, 9, 28), last: utc(2026, 11, 1) })).toBe("octobre 2026")
+  })
 })
 
 describe("groupLongDays", () => {

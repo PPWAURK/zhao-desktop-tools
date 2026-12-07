@@ -51,6 +51,8 @@ type Core = {
   primeIncreases(current: PrimeEntry[], previous: PrimeEntry[]): PrimeIncrease[]
   unreadablePrimes(current: PrimeEntry[], previous: PrimeEntry[]): string[]
   isPreviousMonth(previous: Period, current: Period): boolean
+  /** First day (UTC ms) of the month an export belongs to (month of the period's middle day). */
+  periodMonth(period: Period): number
   normalizeName(name: string): string
   LONG_DAY_H: number
   PRIME_MIN_EUR: number

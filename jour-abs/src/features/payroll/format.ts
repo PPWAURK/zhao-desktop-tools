@@ -1,4 +1,4 @@
-import type { LongDay, Period } from "@/lib/jour-abs"
+import { JourAbs, type LongDay, type Period } from "@/lib/jour-abs"
 
 const LOCALE = "fr-FR"
 const numberFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 })
@@ -33,7 +33,7 @@ export function formatDay(ms: number): string {
 
 /** "octobre 2026" */
 export function formatMonth(period: Period): string {
-  return monthFormat.format(new Date(period.first))
+  return monthFormat.format(new Date(JourAbs.periodMonth(period)))
 }
 
 export type LongDayGroup = {

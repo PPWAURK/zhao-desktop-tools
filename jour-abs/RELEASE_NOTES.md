@@ -5,6 +5,13 @@
 | Windows 10/11 | `Super Xiaona_…_x64-setup.exe` |
 | macOS 11+（Apple 芯片和 Intel 都可以 / puce Apple et Intel） | `Super Xiaona_…_universal.dmg` |
 
+## 1.1.4
+
+- **已装 1.1.3 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可。
+  *Si vous avez déjà la 1.1.3 : cliquez sur « Mettre à jour » au lancement.*
+- **修复**：按整周导出的文件（例如 10 月是 28/09–01/11）以前会被误认成 9 月，并错误提示「不是上个月」。现在按日期范围正中间所在的月份判断，所以认成 10 月。
+  *Correction : un export par semaines entières (ex. octobre : 28/09–01/11) était pris pour septembre et affichait à tort « Ce n'est pas le mois juste avant ». Le mois est maintenant déterminé par le milieu de la période.*
+
 ## 1.1.3
 
 - **已装 1.1.1 或 1.1.2 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可。

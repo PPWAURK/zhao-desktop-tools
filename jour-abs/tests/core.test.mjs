@@ -420,3 +420,22 @@ test("absence days larger than extra days keep the remainder as JOUR ABS", () =>
   assert.deepEqual([row.jourAbs, row.joursEnPlus, row.net], [4.5, 0, 4.5]);
   assert.deepEqual([32, 33, 34].map((c) => ws.getCell(5, c).value.result ?? 0), [4.5, 0, 4.5]);
 });
+
+test("a week-aligned export (28/09-01/11) belongs to October, not September", () => {
+  const october = { first: Date.UTC(2026, 8, 28), last: Date.UTC(2026, 10, 1) };
+  const november = { first: Date.UTC(2026, 10, 1), last: Date.UTC(2026, 10, 30) };
+  const normalOctober = { first: Date.UTC(2026, 9, 1), last: Date.UTC(2026, 9, 31) };
+
+  assert.equal(JourAbs.periodMonth(october), Date.UTC(2026, 9, 1));
+  assert.equal(JourAbs.periodMonth(normalOctober), Date.UTC(2026, 9, 1));
+  assert.equal(JourAbs.periodMonth(november), Date.UTC(2026, 10, 1));
+  assert.equal(JourAbs.isPreviousMonth(october, november), true);
+  assert.equal(JourAbs.isPreviousMonth(november, october), false);
+});
+
+test("a genuine September export is still two months before November", () => {
+  const september = { first: Date.UTC(2026, 8, 1), last: Date.UTC(2026, 8, 30) };
+  const november = { first: Date.UTC(2026, 10, 1), last: Date.UTC(2026, 10, 30) };
+
+  assert.equal(JourAbs.isPreviousMonth(september, november), false);
+});
