@@ -402,9 +402,18 @@ const JourAbs = (function () {
       .concat(bad(previous).map(function (p) { return p.name + " (mois précédent)"; }));
   }
 
+  /**
+   * First day (UTC ms) of the month an export belongs to: the month of the period's middle day.
+   * Some exports cover whole weeks (28/09 to 01/11 is October), so the first day alone is not reliable.
+   */
+  function periodMonth(period) {
+    var middle = new Date(period.first + Math.floor((period.last - period.first) / 2));
+    return Date.UTC(middle.getUTCFullYear(), middle.getUTCMonth(), 1);
+  }
+
   /** True when period `prev` is the calendar month right before period `cur`. */
   function isPreviousMonth(prev, cur) {
-    var p = new Date(prev.first), c = new Date(cur.first);
+    var p = new Date(periodMonth(prev)), c = new Date(periodMonth(cur));
     var months = (c.getUTCFullYear() - p.getUTCFullYear()) * 12 + (c.getUTCMonth() - p.getUTCMonth());
     return months === 1;
   }
@@ -437,7 +446,7 @@ const JourAbs = (function () {
   var api = {
     processWorkbook: processWorkbook, readSummary: readSummary, primeIncreases: primeIncreases,
     unreadablePrimes: unreadablePrimes, normalizeName: normalizeName,
-    isPreviousMonth: isPreviousMonth, dayCredit: dayCredit, LONG_DAY_H: LONG_DAY_H, PRIME_MIN_EUR: PRIME_MIN_EUR
+    isPreviousMonth: isPreviousMonth, periodMonth: periodMonth, dayCredit: dayCredit, LONG_DAY_H: LONG_DAY_H, PRIME_MIN_EUR: PRIME_MIN_EUR
   };
   return api;
 })();

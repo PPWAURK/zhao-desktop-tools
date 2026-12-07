@@ -19,6 +19,24 @@ describe("checkFileNames", () => {
   })
 })
 
+// Some exports cover whole weeks: 28/09 to 01/11 is October.
+const weekAlignedOctober = { period: { first: Date.UTC(2026, 8, 28), last: Date.UTC(2026, 10, 1) } }
+
+describe("pickMonths with week-aligned exports", () => {
+  test("October (28/09-01/11) is the previous month of November, in any drop order", () => {
+    const nov = month(2026, 11)
+
+    expect(pickMonths([nov, weekAlignedOctober])).toEqual({ current: nov, previous: weekAlignedOctober })
+    expect(pickMonths([weekAlignedOctober, nov])).toEqual({ current: nov, previous: weekAlignedOctober })
+  })
+
+  test("two exports of the same month with different ranges are refused", () => {
+    expect(pickMonths([weekAlignedOctober, month(2026, 10)])).toEqual({
+      error: "Les deux fichiers couvrent le même mois : déposez le mois à traiter et le mois précédent.",
+    })
+  })
+})
+
 describe("pickMonths", () => {
   test("one file is the month to process, with no previous month", () => {
     const oct = month(2026, 10)
