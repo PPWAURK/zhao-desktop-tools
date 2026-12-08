@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { JourAbs, makeWorkbook } from "./helpers.mjs";
+import { JourAbs, makeWorkbook, addSummaryTab } from "./helpers.mjs";
 
 const OCT = { first: "2026-10-01", last: "2026-10-31" };
 const SEP = { first: "2026-09-01", last: "2026-09-30" };
@@ -438,4 +438,66 @@ test("a genuine September export is still two months before November", () => {
   const november = { first: Date.UTC(2026, 10, 1), last: Date.UTC(2026, 10, 30) };
 
   assert.equal(JourAbs.isPreviousMonth(september, november), false);
+});
+
+test("the prime comes from the recap tab when it differs from the Fiche employés total", () => {
+  // Fiche (raw export) says 250, the recap tab (final figure) says 350
+  const wb = octWorkbook([{ name: "Paul MARTIN", prime: 250, weeks: [] }]);
+  addSummaryTab(wb, [{ primeCol: 13, rows: [["MARTIN", "Paul", 350]] }]);
+
+  assert.deepEqual(JourAbs.readSummary(wb).primes, [{ name: "Paul MARTIN", prime: 350 }]);
+});
+
+test("names are matched whatever their order, case and accents", () => {
+  const wb = octWorkbook([
+    { name: "Élodie Anne ROUX", prime: 0, weeks: [] },
+    { name: "Jean Marc DUPONT", prime: 0, weeks: [] },
+  ]);
+  addSummaryTab(wb, [{ primeCol: 13, rows: [["ROUX", "Elodie Anne", 150], ["dupont", "JEAN marc", 250]] }]);
+
+  assert.deepEqual(JourAbs.readSummary(wb).primes.map((p) => p.prime), [150, 250]);
+});
+
+test("each table of the recap tab has its own prime column", () => {
+  const wb = octWorkbook([
+    { name: "Paul MARTIN", prime: 0, weeks: [] },
+    { name: "Eva GARNIER", prime: 0, weeks: [] },
+  ]);
+  addSummaryTab(wb, [
+    { title: "CONTRATS STANDARDS", primeCol: 13, rows: [["MARTIN", "Paul", 350]] },
+    { title: "FORFAITS JOUR", primeCol: 5, rows: [] },
+    { title: "EXTRAS", primeCol: 7, rows: [["GARNIER", "Eva", 800]] },
+  ]);
+
+  assert.deepEqual(JourAbs.readSummary(wb).primes.map((p) => p.prime), [350, 800]);
+});
+
+test("an empty prime cell in the recap tab is 0, not the Fiche value", () => {
+  const wb = octWorkbook([{ name: "Lina NOIR", prime: 350, weeks: [] }]);
+  addSummaryTab(wb, [{ primeCol: 13, rows: [["NOIR", "Lina", undefined]] }]);
+
+  assert.equal(JourAbs.readSummary(wb).primes[0].prime, 0);
+});
+
+test("an unreadable prime in the recap tab is reported as unreadable", () => {
+  const wb = octWorkbook([{ name: "Paul MARTIN", prime: 100, weeks: [] }]);
+  addSummaryTab(wb, [{ primeCol: 13, rows: [["MARTIN", "Paul", "à voir"]] }]);
+
+  assert.equal(JourAbs.readSummary(wb).primes[0].prime, null);
+});
+
+test("employees missing from the recap tab, or a missing recap tab, keep the Fiche prime", () => {
+  const withTab = octWorkbook([{ name: "Paul MARTIN", prime: 100, weeks: [] }, { name: "Lea BERNARD", prime: 200, weeks: [] }]);
+  addSummaryTab(withTab, [{ primeCol: 13, rows: [["MARTIN", "Paul", 120]] }]);
+  const withoutTab = octWorkbook([{ name: "Paul MARTIN", prime: 100, weeks: [] }]);
+
+  assert.deepEqual(JourAbs.readSummary(withTab).primes.map((p) => p.prime), [120, 200]);
+  assert.deepEqual(JourAbs.readSummary(withoutTab).primes.map((p) => p.prime), [100]);
+});
+
+test("processWorkbook reports the same recap-tab primes", () => {
+  const wb = octWorkbook([{ name: "Paul MARTIN", prime: 250, weeks: [] }]);
+  addSummaryTab(wb, [{ primeCol: 15, rows: [["MARTIN", "Paul", 350]] }]);
+
+  assert.deepEqual(JourAbs.processWorkbook(wb).primes, [{ name: "Paul MARTIN", prime: 350 }]);
 });
