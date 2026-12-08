@@ -5,6 +5,13 @@
 | Windows 10/11 | `Super Xiaona_…_x64-setup.exe` |
 | macOS 11+（Apple 芯片和 Intel 都可以 / puce Apple et Intel） | `Super Xiaona_…_universal.dmg` |
 
+## 1.1.5
+
+- **已装 1.1.4 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可。
+  *Si vous avez déjà la 1.1.4 : cliquez sur « Mettre à jour » au lancement.*
+- **修复 prime 对比**：prime 现在优先读文件**第一个汇总表**里的「Primes (€)」（包含你手动修改过的数字）；汇总表里找不到这个人时，才用「Fiche employés」里的数字。以前只读后者，所以月份之间的对比可能把「原始数字」和「调整后的数字」比较，显示出并不存在的涨幅。
+  *Correction de la comparaison des primes : la prime est lue en priorité dans le tableau récapitulatif (premier onglet), avec vos modifications ; à défaut, dans « Fiche employés ». Auparavant seule « Fiche employés » était lue, ce qui pouvait comparer une prime d'origine à une prime ajustée et afficher une hausse inexistante.*
+
 ## 1.1.4
 
 - **已装 1.1.3 的用户**：打开软件会出现更新提示，点「Mettre à jour」即可。

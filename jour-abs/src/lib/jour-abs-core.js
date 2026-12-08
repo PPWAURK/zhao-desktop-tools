@@ -108,11 +108,16 @@ const JourAbs = (function () {
     return n;
   }
 
-  function primeColumn(ws, headerRow) {
+  /** Column of the "Primes (€)" header in a row, or 0 when the row has none. */
+  function findPrimeColumn(ws, headerRow) {
     for (var c = 1; c <= ws.columnCount; c++) {
       if (text(ws, headerRow, c).trim() === PRIME_HEADER) return c;
     }
-    return PRIME_COL;
+    return 0;
+  }
+
+  function primeColumn(ws, headerRow) {
+    return findPrimeColumn(ws, headerRow) || PRIME_COL;
   }
 
   /** Amount in euros; an empty cell is 0; anything unreadable (text, formula error) is null. */
@@ -366,8 +371,46 @@ const JourAbs = (function () {
     return out;
   }
 
-  function listPrimes(blocks) {
-    return blocks.map(function (emp) { return { name: emp.name, prime: emp.prime }; });
+  /**
+   * Primes per employee. The recap tab (first tab of the export) holds the final figures, which
+   * can be adjusted by hand, so it wins; the "Fiche employés" total is the fallback.
+   */
+  function listPrimes(blocks, recap) {
+    return blocks.map(function (emp) {
+      var key = nameKey(emp.name);
+      var fromRecap = Object.prototype.hasOwnProperty.call(recap, key);
+      return { name: emp.name, prime: fromRecap ? recap[key] : emp.prime };
+    });
+  }
+
+  /** Name as a sorted set of words: "MARTIN Paul" (recap tab) and "Paul MARTIN" (Fiche) give one key. */
+  function nameKey(name) {
+    return normalizeName(name).split(" ").filter(Boolean).sort().join(" ");
+  }
+
+  /** The recap tab: the first tab (not "Fiche employés") with a "Nom" header row and a "Primes (€)" column. */
+  function findRecapSheet(wb) {
+    var found = null;
+    wb.worksheets.forEach(function (ws) {
+      if (found || ws.name === SHEET) return;
+      for (var r = 1; r <= Math.min(ws.rowCount, 12); r++) {
+        if (text(ws, r, 1).trim() === "Nom" && findPrimeColumn(ws, r) > 0) { found = ws; return; }
+      }
+    });
+    return found;
+  }
+
+  /** { nameKey: prime } read from every table of the recap tab (each table has its own prime column). */
+  function readRecapPrimes(wb) {
+    var ws = findRecapSheet(wb), primes = {}, col = 0;
+    if (!ws) return primes;
+    for (var r = 1; r <= ws.rowCount; r++) {
+      var a = text(ws, r, 1).trim(), b = text(ws, r, 2).trim();
+      if (a === "Nom") { col = findPrimeColumn(ws, r); continue; } // header of the next table
+      if (!col || !a || !b || a === b) continue; // title rows repeat their text in both columns
+      primes[nameKey(a + " " + b)] = parseAmount(cellValue(ws.getCell(r, col)));
+    }
+    return primes;
   }
 
   function normalizeName(name) {
@@ -424,13 +467,13 @@ const JourAbs = (function () {
     var period = parsePeriod(ws);
     var blocks = readBlocks(ws, period);
     if (!blocks.length) throw new Error("Aucune donnée d'employé trouvée");
-    return { ws: ws, period: period, blocks: blocks };
+    return { ws: ws, period: period, blocks: blocks, recap: readRecapPrimes(wb) };
   }
 
   /** Reads period, primes and long days without changing the workbook. */
   function readSummary(wb) {
     var s = loadSheet(wb);
-    return { period: s.period, employees: s.blocks.length, primes: listPrimes(s.blocks),
+    return { period: s.period, employees: s.blocks.length, primes: listPrimes(s.blocks, s.recap),
       longDays: findLongDays(s.blocks, s.period), duplicateShifts: findDuplicateShifts(s.blocks, s.period) };
   }
 
@@ -439,7 +482,7 @@ const JourAbs = (function () {
     var report = compute(s.blocks, s.period);
     write(s.ws, s.blocks);
     return { period: s.period, employees: s.blocks.length, report: report,
-      primes: listPrimes(s.blocks), longDays: findLongDays(s.blocks, s.period),
+      primes: listPrimes(s.blocks, s.recap), longDays: findLongDays(s.blocks, s.period),
       duplicateShifts: findDuplicateShifts(s.blocks, s.period) };
   }
 

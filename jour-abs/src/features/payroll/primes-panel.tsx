@@ -14,7 +14,7 @@ import type { PreviousMonth } from "./use-payroll"
 import { ViewTitle } from "./view-title"
 
 const RULES = [
-  "Colonne « Primes (€) » de la ligne Total de chaque employé.",
+  "Colonne « Primes (€) » du tableau récapitulatif (premier onglet du fichier), avec vos modifications. À défaut, celle de la ligne Total de « Fiche employés ».",
   "Signalée si la prime du mois est strictement supérieure à 250 € et à celle du mois précédent. Un employé absent du mois précédent compte pour 0 €.",
 ]
 

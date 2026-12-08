@@ -63,4 +63,31 @@ function makeWorkbook(spec) {
   return wb;
 }
 
-export { ExcelJS, JourAbs, makeWorkbook };
+/**
+ * Adds the recap tab ("01-10 - 31-10") of the export. Each block is one table:
+ * { title?, primeCol, rows: [[nom, prenom, prime], ...] }; the prime sits in column primeCol.
+ */
+function addSummaryTab(wb, blocks, name = "01-10 - 31-10") {
+  const ws = wb.addWorksheet(name);
+  let r = 0;
+  for (const b of blocks) {
+    if (b.title) {
+      r += 1;
+      ws.getCell(r, 1).value = b.title;
+      ws.getCell(r, 2).value = b.title; // merged title cells repeat their text
+    }
+    r += 1;
+    ws.getCell(r, 1).value = "Nom";
+    ws.getCell(r, 2).value = "Prénom";
+    ws.getCell(r, b.primeCol).value = "Primes (€)";
+    for (const [nom, prenom, prime] of b.rows) {
+      r += 1;
+      ws.getCell(r, 1).value = nom;
+      ws.getCell(r, 2).value = prenom;
+      if (prime !== undefined) ws.getCell(r, b.primeCol).value = prime;
+    }
+  }
+  return ws;
+}
+
+export { ExcelJS, JourAbs, makeWorkbook, addSummaryTab };
