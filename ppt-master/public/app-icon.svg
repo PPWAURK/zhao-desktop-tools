@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e2531a"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <!-- back slide -->
+  <rect x="300" y="262" width="500" height="360" rx="34" fill="#ffffff" opacity="0.55"/>
+  <!-- front slide -->
+  <rect x="224" y="330" width="560" height="400" rx="38" fill="#ffffff"/>
+  <rect x="284" y="394" width="230" height="38" rx="19" fill="#ffc9a6"/>
+  <rect x="284" y="458" width="150" height="26" rx="13" fill="#ffe2cf"/>
+  <rect x="558" y="560" width="56" height="110" rx="14" fill="#ffb98a"/>
+  <rect x="636" y="500" width="56" height="170" rx="14" fill="#ff9a55"/>
+  <rect x="714" y="440" width="0" height="0"/>
+  <!-- stand -->
+  <rect x="478" y="730" width="68" height="70" fill="#ffffff"/>
+  <rect x="396" y="790" width="232" height="34" rx="17" fill="#ffffff"/>
+</svg>
