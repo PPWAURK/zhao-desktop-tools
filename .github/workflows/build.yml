@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
-        app: [jour-abs, video-compressor]
+        app: [jour-abs, video-compressor, ppt-master]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -43,7 +43,12 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Rust tests (video-compressor includes a real ffmpeg stop/resume run)
+      - name: JS tests
+        run: pnpm run --if-present test
+
+      # video-compressor runs a real ffmpeg stop/resume; ppt-master installs uv, Python and the
+      # PPT Master skill from the internet and builds a sample deck (the Windows/macOS check).
+      - name: Rust tests
         working-directory: ${{ matrix.app }}/src-tauri
         run: cargo test -- --include-ignored
 
